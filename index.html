@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinanceTracker - Quản lý tài chính cá nhân</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <i data-lucide="wallet"></i>
+            </div>
+            <h1 class="sidebar-title">FinanceTracker</h1>
+        </div>
+        
+        <ul class="sidebar-menu">
+            <li>
+                <a class="menu-item active" data-tab="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Tổng quan</span>
+                </a>
+            </li>
+            <li>
+                <a class="menu-item" data-tab="transactions">
+                    <i data-lucide="arrow-left-right"></i>
+                    <span>Giao dịch</span>
+                </a>
+            </li>
+            <li>
+                <a class="menu-item" data-tab="debts">
+                    <i data-lucide="hand-coins"></i>
+                    <span>Nợ & Cho vay</span>
+                </a>
+            </li>
+            <li>
+                <a class="menu-item" data-tab="categories">
+                    <i data-lucide="tags"></i>
+                    <span>Danh mục</span>
+                </a>
+            </li>
+            <li>
+                <a class="menu-item" data-tab="settings">
+                    <i data-lucide="settings"></i>
+                    <span>Cài đặt</span>
+                </a>
+            </li>
+        </ul>
+        
+        <div class="sidebar-footer">
+            <p>FinanceTracker v1.0.0</p>
+            <p>Nguyễn Hoa Bắc @2026-QLRR</p>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+        <header>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <button class="mobile-nav-toggle" id="sidebar-toggle">
+                    <i data-lucide="menu"></i>
+                </button>
+                <h2 class="page-title" id="current-page-title">Tổng quan</h2>
+            </div>
+            
+            <div class="user-profile">
+                <button class="quick-action-btn" id="quick-add-btn">
+                    <i data-lucide="plus"></i>
+                    <span>Thêm giao dịch</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="content-container">
+            
+            <!-- OVERDUE DEBT NOTIFICATION BANNER -->
+            <div id="overdue-banner" class="notification-banner" style="display: none;">
+                <i data-lucide="alert-triangle"></i>
+                <span id="overdue-banner-text">Bạn có 0 khoản nợ/cho vay cần xử lý sắp đến hạn hoặc quá hạn!</span>
+            </div>
+
+            <!-- TAB: DASHBOARD -->
+            <section class="tab-content active" id="dashboard-tab">
+                <!-- Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card balance">
+                        <div class="stat-header">
+                            <span class="stat-title">Số dư hiện tại</span>
+                            <div class="stat-icon">
+                                <i data-lucide="wallet"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="stat-balance">0đ</div>
+                        <span class="stat-change">Tổng tiền khả dụng</span>
+                    </div>
+                    
+                    <div class="stat-card income">
+                        <div class="stat-header">
+                            <span class="stat-title">Thu nhập (Tháng này)</span>
+                            <div class="stat-icon">
+                                <i data-lucide="trending-up"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="stat-income">0đ</div>
+                        <span class="stat-change">Từ các nguồn thu</span>
+                    </div>
+                    
+                    <div class="stat-card expense">
+                        <div class="stat-header">
+                            <span class="stat-title">Chi tiêu (Tháng này)</span>
+                            <div class="stat-icon">
+                                <i data-lucide="trending-down"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="stat-expense">0đ</div>
+                        <span class="stat-change">Tiền đã chi dùng</span>
+                    </div>
+
+                    <div class="stat-card debt">
+                        <div class="stat-header">
+                            <span class="stat-title">Tổng nợ (Chưa trả)</span>
+                            <div class="stat-icon">
+                                <i data-lucide="arrow-down-left"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="stat-debt">0đ</div>
+                        <span class="stat-change">Tiền đang đi vay</span>
+                    </div>
+
+                    <div class="stat-card loan">
+                        <div class="stat-header">
+                            <span class="stat-title">Tổng cho vay</span>
+                            <div class="stat-icon">
+                                <i data-lucide="arrow-up-right"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="stat-loan">0đ</div>
+                        <span class="stat-change">Tiền cho người khác mượn</span>
+                    </div>
+                </div>
+
+                <!-- Dashboard Content Panels -->
+                <div class="dashboard-grid">
+                    <div class="dashboard-panel">
+                        <div class="panel-header">
+                            <h3 class="panel-title">Xu hướng thu chi</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="cashflow-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-panel">
+                        <div class="panel-header">
+                            <h3 class="panel-title">Cơ cấu chi tiêu</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="expense-pie-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-panel" style="margin-top: 32px;">
+                    <div class="panel-header">
+                        <h3 class="panel-title">Giao dịch gần đây</h3>
+                        <span class="panel-link" id="view-all-tx-link">Xem tất cả</span>
+                    </div>
+                    <div class="transaction-list" id="recent-transactions-list">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: TRANSACTIONS -->
+            <section class="tab-content" id="transactions-tab">
+                <!-- Filters Bar -->
+                <div class="manager-filters">
+                    <div class="filter-group">
+                        <label for="search-tx">Tìm kiếm</label>
+                        <input type="text" id="search-tx" class="filter-control" placeholder="Tìm theo mô tả, người nợ...">
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="filter-type">Loại</label>
+                        <select id="filter-type" class="filter-control">
+                            <option value="all">Tất cả các loại</option>
+                            <option value="income">Thu nhập</option>
+                            <option value="expense">Chi tiêu</option>
+                            <option value="debt">Nợ (Phải trả)</option>
+                            <option value="loan">Cho vay (Thu hồi)</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-category">Danh mục</label>
+                        <select id="filter-category" class="filter-control">
+                            <option value="all">Tất cả danh mục</option>
+                            <!-- Filled dynamically by JS -->
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="filter-date">Khoảng thời gian</label>
+                        <select id="filter-date" class="filter-control">
+                            <option value="all">Tất cả thời gian</option>
+                            <option value="today">Hôm nay</option>
+                            <option value="this-week">Tuần này</option>
+                            <option value="this-month">Tháng này</option>
+                            <option value="last-month">Tháng trước</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Transaction List Container -->
+                <div class="dashboard-panel">
+                    <div class="transaction-list" id="full-transactions-list">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: DEBTS & LOANS -->
+            <section class="tab-content" id="debts-tab">
+                <!-- Mini Stats -->
+                <div class="debts-summary-cards">
+                    <div class="stat-card debt" style="margin-bottom: 0;">
+                        <div class="stat-header">
+                            <span class="stat-title">Nợ cần trả</span>
+                            <div class="stat-icon"><i data-lucide="arrow-down-left"></i></div>
+                        </div>
+                        <div class="stat-value" id="debts-to-pay-sum">0đ</div>
+                        <span class="stat-change" id="debts-count">0 khoản nợ chưa tất toán</span>
+                    </div>
+                    
+                    <div class="stat-card loan" style="margin-bottom: 0;">
+                        <div class="stat-header">
+                            <span class="stat-title">Cho vay cần thu hồi</span>
+                            <div class="stat-icon"><i data-lucide="arrow-up-right"></i></div>
+                        </div>
+                        <div class="stat-value" id="loans-to-collect-sum">0đ</div>
+                        <span class="stat-change" id="loans-count">0 khoản cho vay chưa tất toán</span>
+                    </div>
+                </div>
+
+                <!-- Split Grid -->
+                <div class="debts-grid">
+                    <!-- Column 1: Debts (Mình nợ người ta) -->
+                    <div>
+                        <div class="debt-column-header">
+                            <h3 class="debt-column-title" style="color: var(--color-debt);">
+                                <i data-lucide="arrow-down-left"></i> Ghi nợ (Tôi nợ người khác)
+                            </h3>
+                            <button class="quick-action-btn" style="background: var(--color-debt); box-shadow: 0 4px 12px var(--color-debt-glow);" onclick="openAddDebtModal('debt')">
+                                <i data-lucide="plus"></i> Ghi nợ mới
+                            </button>
+                        </div>
+                        <div class="debt-list" id="debt-list-container">
+                            <!-- Filled dynamically by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Column 2: Loans (Người ta nợ mình) -->
+                    <div>
+                        <div class="debt-column-header">
+                            <h3 class="debt-column-title" style="color: var(--color-loan);">
+                                <i data-lucide="arrow-up-right"></i> Cho vay (Người khác nợ tôi)
+                            </h3>
+                            <button class="quick-action-btn" style="background: var(--color-loan); box-shadow: 0 4px 12px var(--color-loan-glow);" onclick="openAddDebtModal('loan')">
+                                <i data-lucide="plus"></i> Cho vay mới
+                            </button>
+                        </div>
+                        <div class="debt-list" id="loan-list-container">
+                            <!-- Filled dynamically by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: CATEGORIES -->
+            <section class="tab-content" id="categories-tab">
+                <div class="debt-column-header">
+                    <h3 class="debt-column-title"><i data-lucide="tags"></i> Quản lý danh mục</h3>
+                    <button class="quick-action-btn" id="add-category-btn">
+                        <i data-lucide="plus"></i> Danh mục mới
+                    </button>
+                </div>
+                
+                <div class="categories-grid" id="categories-grid-container">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+
+            <!-- TAB: SETTINGS -->
+            <section class="tab-content" id="settings-tab">
+                <div class="settings-section">
+                    <h3 class="settings-section-title">Cấu hình hồ sơ</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="setting-currency">Đơn vị tiền tệ</label>
+                            <select id="setting-currency" class="form-select">
+                                <option value="VND">Việt Nam Đồng (đ)</option>
+                                <option value="USD">Đô la Mỹ ($)</option>
+                                <option value="EUR">Euro (€)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-initial-balance">Số dư ban đầu</label>
+                            <input type="number" id="setting-initial-balance" class="form-control" placeholder="0">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="save-settings-btn">Lưu cấu hình</button>
+                </div>
+
+                <div class="settings-section">
+                    <h3 class="settings-section-title">Sao lưu & Khôi phục</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">
+                        Tải dữ liệu tài chính của bạn về máy dưới dạng file JSON hoặc khôi phục từ tệp đã lưu trước đó.
+                    </p>
+                    <div class="settings-actions">
+                        <button class="btn btn-outline" id="export-data-btn">
+                            <i data-lucide="download" style="vertical-align: middle; margin-right: 6px; width: 16px;"></i> Sao lưu dữ liệu
+                        </button>
+                        
+                        <label for="import-data-file" class="btn btn-outline" style="cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                            <i data-lucide="upload" style="margin-right: 6px; width: 16px;"></i> Khôi phục dữ liệu
+                        </label>
+                        <input type="file" id="import-data-file" style="display: none;" accept=".json">
+                    </div>
+                </div>
+
+                <div class="settings-section" style="border-color: rgba(239, 68, 68, 0.2);">
+                    <h3 class="settings-section-title" style="color: var(--color-expense);">Vùng nguy hiểm</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">
+                        Hành động này sẽ xóa vĩnh viễn toàn bộ lịch sử giao dịch, khoản nợ và danh mục tùy chỉnh của bạn trên thiết bị này. Không thể khôi phục!
+                    </p>
+                    <button class="btn" style="background-color: var(--color-expense); color: white;" id="clear-all-data-btn">Xóa toàn bộ dữ liệu</button>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- MODAL: ADD / EDIT TRANSACTION -->
+    <div class="modal-overlay" id="tx-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title" id="tx-modal-title">Ghi chép giao dịch</h3>
+                <button class="modal-close" id="tx-modal-close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="tx-form">
+                <input type="hidden" id="tx-id">
+                
+                <div class="modal-body">
+                    <!-- Segmented Control for Transaction Type -->
+                    <div class="btn-group-segmented">
+                        <button type="button" class="btn-segment active" data-type="income">Thu nhập</button>
+                        <button type="button" class="btn-segment" data-type="expense">Chi tiêu</button>
+                        <button type="button" class="btn-segment" data-type="debt">Nợ</button>
+                        <button type="button" class="btn-segment" data-type="loan">Cho vay</button>
+                    </div>
+
+                    <!-- Common fields -->
+                    <div class="form-group">
+                        <label for="tx-amount">Số tiền (<span class="currency-label">đ</span>) *</label>
+                        <input type="number" id="tx-amount" class="form-control" required placeholder="Nhập số tiền">
+                    </div>
+
+                    <!-- Category Field (For Income/Expense) -->
+                    <div class="form-group" id="group-tx-category">
+                        <label for="tx-category">Danh mục</label>
+                        <select id="tx-category" class="form-select">
+                            <!-- Filled dynamically by JS -->
+                        </select>
+                    </div>
+
+                    <!-- Person Field (For Debt/Loan) -->
+                    <div class="form-group" id="group-tx-person" style="display: none;">
+                        <label for="tx-person" id="label-tx-person">Người liên quan (Chủ nợ/Người vay) *</label>
+                        <input type="text" id="tx-person" class="form-control" placeholder="Nhập tên đối tác">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="tx-date">Ngày giao dịch *</label>
+                            <input type="date" id="tx-date" class="form-control" required>
+                        </div>
+                        
+                        <!-- Due Date Field (For Debt/Loan) -->
+                        <div class="form-group" id="group-tx-duedate" style="display: none;">
+                            <label for="tx-duedate">Ngày đáo hạn</label>
+                            <input type="date" id="tx-duedate" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tx-notes">Ghi chú</label>
+                        <input type="text" id="tx-notes" class="form-control" placeholder="Nhập ghi chú thêm...">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="tx-modal-cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="tx-modal-submit">Lưu lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD / EDIT CATEGORY -->
+    <div class="modal-overlay" id="category-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title" id="category-modal-title">Thêm danh mục mới</h3>
+                <button class="modal-close" id="category-modal-close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="category-form">
+                <input type="hidden" id="category-id">
+                
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="category-name-input">Tên danh mục *</label>
+                        <input type="text" id="category-name-input" class="form-control" required placeholder="Ăn uống, Lương, Mua sắm...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category-type-input">Loại giao dịch</label>
+                        <select id="category-type-input" class="form-select">
+                            <option value="expense">Chi tiêu</option>
+                            <option value="income">Thu nhập</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Chọn màu sắc hiển thị</label>
+                        <div class="color-picker-grid" id="category-colors">
+                            <div class="color-dot selected" style="background-color: #ef4444;" data-color="#ef4444"></div>
+                            <div class="color-dot" style="background-color: #3b82f6;" data-color="#3b82f6"></div>
+                            <div class="color-dot" style="background-color: #10b981;" data-color="#10b981"></div>
+                            <div class="color-dot" style="background-color: #f59e0b;" data-color="#f59e0b"></div>
+                            <div class="color-dot" style="background-color: #8b5cf6;" data-color="#8b5cf6"></div>
+                            <div class="color-dot" style="background-color: #ec4899;" data-color="#ec4899"></div>
+                            <div class="color-dot" style="background-color: #06b6d4;" data-color="#06b6d4"></div>
+                            <div class="color-dot" style="background-color: #84cc16;" data-color="#84cc16"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="category-modal-cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Tạo danh mục</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: PAY OR COLLECT DEBT -->
+    <div class="modal-overlay" id="payment-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title" id="payment-modal-title">Trả nợ / Thu hồi nợ</h3>
+                <button class="modal-close" id="payment-modal-close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="payment-form">
+                <input type="hidden" id="payment-parent-id">
+                
+                <div class="modal-body">
+                    <div class="form-group">
+                        <p style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 12px;" id="payment-info-text">
+                            Đang xử lý khoản nợ của: <strong>Người nào đó</strong>
+                        </p>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px;">
+                            Số tiền còn lại cần thanh toán: <span id="payment-remaining-text" style="font-weight: 600; color: white;">0đ</span>
+                        </p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="payment-amount">Số tiền thanh toán (<span class="currency-label">đ</span>) *</label>
+                        <input type="number" id="payment-amount" class="form-control" required placeholder="Nhập số tiền trả">
+                        <div style="display: flex; gap: 8px; margin-top: 8px;">
+                            <button type="button" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.8rem;" id="btn-pay-all">Trả hết toàn bộ</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="payment-date">Ngày thanh toán *</label>
+                        <input type="date" id="payment-date" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="payment-notes">Ghi chú thanh toán</label>
+                        <input type="text" id="payment-notes" class="form-control" placeholder="Ví dụ: Trả đợt 1, Trả chuyển khoản...">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="payment-modal-cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Xác nhận thanh toán</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Alert toast notification popup -->
+    <div class="alert-popup" id="alert-popup">
+        <i data-lucide="info" id="alert-icon"></i>
+        <span id="alert-message">Thông điệp ở đây!</span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
